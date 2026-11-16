@@ -377,6 +377,8 @@ uint32_t sample_dump_build_packet(const tSampleDump * dump, uint8_t channel, uin
         } else if ((idx < total) && (dump->frameCount > 0)) {
             value = (uint16_t)dump->samples[dump->frameCount - 1];
         }
+        // SDS words are offset binary (0x0000 = full negative): flip the sign bit. notes §4
+        value ^= 0x8000;
         // Left-justified across three 7-bit bytes, most significant first: 0x87E5 becomes
         // 1000011 1111001 0100000.
         dst[0] = (uint8_t)((value >> 9) & 0x7F);
@@ -440,7 +442,7 @@ bool sample_dump_decode_packet(const uint8_t * frame, uint32_t length, int16_t *
         // The inverse of the left-justified MSB-first packing used when sending.
         uint16_t        value = (uint16_t)(((uint16_t)src[0] << 9) | ((uint16_t)src[1] << 2) | (src[2] >> 5));
 
-        wordsOut[w] = (int16_t)value;
+        wordsOut[w] = (int16_t)(value ^ 0x8000);   // offset binary on the wire. notes §4
     }
 
     if (packetNumberOut != NULL) {

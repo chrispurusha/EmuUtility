@@ -23,3 +23,12 @@ Reducing depth, so round to nearest with dither rather than truncating. Truncati
 biases every sample toward zero and turns quantisation error into harmonic
 distortion that correlates with the signal; dithered rounding turns it into a steady
 low-level hiss instead, which is the standard trade and much easier on the ear.
+
+## 4. SDS words are offset binary
+
+The MIDI Sample Dump Standard sends each word unsigned: 0x0000 is full negative, 0x8000 is silence. Until
+2026-11-16 both directions moved the signed 16-bit value untouched, and because the two mistakes cancel, sending a
+sample back to its own slot looked perfect. Measured on the E5000 Ultra that day with a known test signal sent on
+its own: a -20 dBFS sine played back as a full-scale square wave, louder material folded over, and digital silence
+became a full-scale DC step (a thump at note-on). So the encoder flips the sign bit on the way out and the decoder
+flips it back on the way in; any sample fetched with GETSAMPLE before the fix is folded the same way.
