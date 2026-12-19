@@ -33,7 +33,7 @@
 #include <stdatomic.h>
 #if defined (__linux__)
 #include <math.h>           // which CoreMIDI's headers bring in on the Mac, through CoreFoundation
-#include "coreMidiLinux.h"  // platform/linux: the ALSA sequencer behind CoreMIDI's handful of names
+#include "coreMidiLinux.h"  // SynthLib: the ALSA sequencer behind CoreMIDI's handful of names
 #else
 #include <dispatch/dispatch.h>
 

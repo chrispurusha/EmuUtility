@@ -647,7 +647,7 @@ static void midi_read_cb(const MIDIPacketList * pktList, void * readProcRefCon, 
 
 #if defined (__linux__)
 
-// The ALSA reader's bytes (platform/linux/synthlibMidiAlsa.c), handed to the read callback above as the
+// The ALSA reader's bytes (SynthLib's synthlibMidiAlsa.c), handed to the read callback above as the
 // one-packet list CoreMIDI would give it. Only ever called on the reader's thread.
 static void midi_receive_alsa(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
     static MIDIPacketList list;

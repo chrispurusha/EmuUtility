@@ -12,7 +12,7 @@ the first tick, just without the early wake.
 
 On Linux there is no run loop: `midi_wait()` waits on a condition variable that posting a command signals,
 which wakes it early just the same. The sequencer sends no setup-changed notification either, so the same
-wait asks `synthlib_midi_alsa_ports_changed()` (platform/linux) at most ten times a second and, when the ports
+wait asks `synthlib_midi_alsa_ports_changed()` (SynthLib) at most ten times a second and, when the ports
 have changed, does what `midi_notify_cb` does on the Mac. Incoming MIDI reaches `midi_read_cb` unchanged: the
 ALSA reader's bytes are handed to it as a one-packet `MIDIPacketList` (`midi_receive_alsa`), so the
 reassembly code is the same on both.
