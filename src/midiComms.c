@@ -37,7 +37,18 @@ static pthread_t            gMidiThread  = 0;
 // gSendMutex moved into SynthLib with the send primitive it guarded — see synthlibMidi.c.
 
 // notes §1
+#if defined (__linux__)
+
+// The MIDI thread's waits, which post_to_midi_thread() cuts short as CFRunLoopWakeUp() does on the Mac
+static pthread_mutex_t      gWakeLock            = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t       gWakeCond            = PTHREAD_COND_INITIALIZER;
+static bool                 gWoken               = false;
+
+static void midi_wait(double seconds);
+#else
+
 static _Atomic CFRunLoopRef gMidiRunLoop = NULL;
+#endif
 
 static int midi_scan_devices(void);
 
@@ -250,6 +261,16 @@ static void sysex_reset_all(void) {
 // The name CoreMIDI gives an endpoint, into a caller-supplied buffer. Only ever used for logging,
 // so a nameless endpoint yields "?" rather than a failure the caller has to handle.
 static const char * endpoint_name(MIDIEndpointRef ep, char * buf, size_t bufLen) {
+#if defined (__linux__)
+    if (bufLen == 0) {
+        return "";
+    }
+    buf[0] = '\0';
+
+    if (ep != 0) {
+        synthlib_midi_port_name(ep, buf, bufLen);
+    }
+#else
     CFStringRef name = NULL;
 
     if (bufLen == 0) {
@@ -261,6 +282,7 @@ static const char * endpoint_name(MIDIEndpointRef ep, char * buf, size_t bufLen)
         CFStringGetCString(name, buf, (CFIndex)bufLen, kCFStringEncodingUTF8);
         CFRelease(name);
     }
+#endif
 
     if (buf[0] == '\0') {
         snprintf(buf, bufLen, "?");
@@ -302,7 +324,10 @@ static MIDIEndpointRef gProbeSeqDest[128] = {0};
 // Runs on the MIDI thread, from the gToMidiThread drain.
 static void handle_identity_reply(const tIdentityReplyData * reply) {
     MIDIEndpointRef src                                  = (MIDIEndpointRef)reply->source;
+
+#if !defined (__linux__)
     MIDIEntityRef   entity                               = 0;
+#endif
     MIDIEndpointRef dest                                 = 0;
     char            wantIn[SYNTHLIB_MIDI_PORT_NAME_MAX]  = {0};
     char            wantOut[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
@@ -326,6 +351,11 @@ static void handle_identity_reply(const tIdentityReplyData * reply) {
 
     if (wantOut[0] != '\0') {
         dest = synthlib_midi_find_port(false, wantOut);
+#if defined (__linux__)
+    } else {
+        // The sequencer has no entities, but a device's ports share one client (synthlibMidiPortsAlsa.c)
+        dest = synthlib_midi_alsa_dest_for_source(src);
+#else
     } else if (MIDIEndpointGetEntity(src, &entity) == noErr && entity != 0) {
         // Find the destination endpoint in the same entity as the replying source
         ItemCount dests = MIDIEntityGetNumberOfDestinations(entity);
@@ -333,6 +363,7 @@ static void handle_identity_reply(const tIdentityReplyData * reply) {
         if (dests > 0) {
             dest = MIDIEntityGetDestination(entity, 0);
         }
+#endif
     }
 
     if (dest == 0) {
@@ -477,6 +508,23 @@ static void parse_identity_reply(MIDIEndpointRef src, const uint8_t * data, uint
 
 // ── MIDI notification callback ────────────────────────────────────────────────
 
+#if defined (__linux__)
+
+// The sequencer sends no notification: midi_wait() asks whether the ports changed, and calls this
+static void midi_setup_changed(void) {
+    LOG_DEBUG("ALSA sequencer setup changed\n");
+
+    // notes §15
+    midi_request_reconnect();
+    synthlib_request_redraw();
+
+    if (gWakeCb != NULL) {
+        gWakeCb();
+    }
+}
+
+#else
+
 static void midi_notify_cb(const MIDINotification * msg, void * refCon) {
     (void)refCon;
 
@@ -492,6 +540,7 @@ static void midi_notify_cb(const MIDINotification * msg, void * refCon) {
         }
     }
 }
+#endif
 
 // ── SysEx dispatch (called once a complete message has been reassembled) ─────
 
@@ -596,6 +645,24 @@ static void midi_read_cb(const MIDIPacketList * pktList, void * readProcRefCon, 
     }
 }
 
+#if defined (__linux__)
+
+// The ALSA reader's bytes (platform/linux/synthlibMidiAlsa.c), handed to the read callback above as the
+// one-packet list CoreMIDI would give it. Only ever called on the reader's thread.
+static void midi_receive_alsa(MIDIEndpointRef src, const uint8_t * data, uint32_t length) {
+    static MIDIPacketList list;
+
+    if (length > sizeof(list.packet[0].data)) {
+        LOG_ERROR("MIDI message of %u bytes is too long to pass on\n", (unsigned)length);
+        return;
+    }
+    list.numPackets       = 1;
+    list.packet[0].length = (uint16_t)length;
+    memcpy(list.packet[0].data, data, length);
+    midi_read_cb(&list, NULL, (void *)(uintptr_t)src);
+}
+#endif
+
 // ── Device scanning (MIDI thread only — reached via eMsgCmdScanDevices) ──────
 
 static int midi_scan_devices(void) {
@@ -621,6 +688,15 @@ static int midi_scan_devices(void) {
     sysex_reset_all();
     atomic_store(&gSysExAcceptSrc, 0);      // a scan must hear every source, or no identity reply can land   // endpoint refs do not survive a setup change; see sysex_slot_for()
 
+#if defined (__linux__)
+    for (ItemCount i = 0; i < srcCount; i++) {
+        char buf[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
+
+        LOG_DEBUG("MIDI source %lu: %s\n", (unsigned long)i, endpoint_name(MIDIGetSource(i), buf, sizeof(buf)));
+    }
+
+    synthlib_midi_alsa_open_inputs(midi_receive_alsa);   // every source, as MIDIPortConnectSource for each
+#else
     for (ItemCount i = 0; i < srcCount; i++) {
         MIDIEndpointRef src  = MIDIGetSource(i);
         CFStringRef     name = NULL;
@@ -636,6 +712,7 @@ static int midi_scan_devices(void) {
         // Pass src as connRefCon so midi_read_cb knows which endpoint replied
         MIDIPortConnectSource(gMidiInPort, src, (void *)(uintptr_t)src);
     }
+#endif
 
     atomic_store(&gShownSource, 0);
     atomic_store(&gShownDest, 0);
@@ -658,6 +735,14 @@ static int midi_scan_devices(void) {
 
     for (ItemCount i = 0; i < destCount; i++) {
         MIDIEndpointRef dest = MIDIGetDestination(i);
+#if defined (__linux__)
+        char            buf[SYNTHLIB_MIDI_PORT_NAME_MAX] = {0};
+
+        if ((onlyDest != 0) && (dest != onlyDest)) {
+            continue;
+        }
+        LOG_DEBUG("MIDI dest %lu: %s\n", (unsigned long)i, endpoint_name(dest, buf, sizeof(buf)));
+#else
         CFStringRef     name = NULL;
 
         if ((onlyDest != 0) && (dest != onlyDest)) {
@@ -671,11 +756,16 @@ static int midi_scan_devices(void) {
             CFRelease(name);
             LOG_DEBUG("MIDI dest %lu: %s\n", (unsigned long)i, buf);
         }
+#endif
         midi_send_to(idReq, sizeof(idReq), dest);
 
         // notes §19
         if ((i + 1) < destCount) {
+#if defined (__linux__)
+            midi_wait(0.015);
+#else
             CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.015, false);
+#endif
         }
     }
 
@@ -714,11 +804,18 @@ static void post_to_midi_thread(const tMessageContent * msg) {
     msg_send(&gToMidiThread, msg);
 
     // notes §20
+#if defined (__linux__)
+    pthread_mutex_lock(&gWakeLock);
+    gWoken = true;
+    pthread_cond_signal(&gWakeCond);
+    pthread_mutex_unlock(&gWakeLock);
+#else
     CFRunLoopRef runLoop = atomic_load(&gMidiRunLoop);
 
     if (runLoop != NULL) {
         CFRunLoopWakeUp(runLoop);
     }
+#endif
 }
 
 void midi_request_reconnect(void) {
@@ -1422,6 +1519,10 @@ static void * midi_thread(void * arg) {
 
     LOG_DEBUG("MIDI thread started\n");
 
+#if defined (__linux__)
+    // The sequencer clients are made at the first scan (inputs) and the first send (output)
+    (void)synthlib_midi_alsa_ports_changed();    // its first call only records the list
+#else
     // Publish this thread's run loop so post_to_midi_thread() can cut short the wait below.
     atomic_store(&gMidiRunLoop, CFRunLoopGetCurrent());
 
@@ -1451,6 +1552,7 @@ static void * midi_thread(void * arg) {
         LOG_ERROR("MIDIOutputPortCreate failed: %d\n", (int)err);
         return NULL;
     }
+#endif
     midi_scan_devices();
 
     while (!synthlib_quit_requested()) {
@@ -1588,12 +1690,51 @@ static void * midi_thread(void * arg) {
                          || gLcdWantDelta
                          || gDialDragActive;
         double seconds = busy ? 0.005 : 0.033;
+#if defined (__linux__)
+        midi_wait(seconds);
+#else
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, seconds, false);
+#endif
     }
     LOG_DEBUG("MIDI thread exiting\n");
+#if !defined (__linux__)
     atomic_store(&gMidiRunLoop, NULL);
+#endif
     return NULL;
 }
+
+#if defined (__linux__)
+
+// What CFRunLoopRunInMode() does for the MIDI thread on the Mac: waits until `seconds` pass or a command is
+// posted, and delivers the setup-changed notification - asked for here, at most ten times a second.
+static void midi_wait(double seconds) {
+    static double   lastAsked = 0.0;
+    struct timespec until     = {0};
+
+    clock_gettime(CLOCK_REALTIME, &until);
+    until.tv_sec  += (time_t)seconds;
+    until.tv_nsec += (long)((seconds - (double)(time_t)seconds) * 1e9);
+
+    if (until.tv_nsec >= 1000000000L) {
+        until.tv_sec++;
+        until.tv_nsec -= 1000000000L;
+    }
+    pthread_mutex_lock(&gWakeLock);
+
+    while (!gWoken && (pthread_cond_timedwait(&gWakeCond, &gWakeLock, &until) == 0)) {
+    }
+    gWoken         = false;
+    pthread_mutex_unlock(&gWakeLock);
+
+    if ((get_time_ms() - lastAsked) >= 100.0) {
+        lastAsked = get_time_ms();
+
+        if (synthlib_midi_alsa_ports_changed()) {
+            midi_setup_changed();
+        }
+    }
+}
+#endif
 
 // ── Startup ───────────────────────────────────────────────────────────────────
 

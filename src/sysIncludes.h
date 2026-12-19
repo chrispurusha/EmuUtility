@@ -31,12 +31,17 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include <stdatomic.h>
+#if defined (__linux__)
+#include <math.h>           // which CoreMIDI's headers bring in on the Mac, through CoreFoundation
+#include "coreMidiLinux.h"  // platform/linux: the ALSA sequencer behind CoreMIDI's handful of names
+#else
 #include <dispatch/dispatch.h>
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Weverything"
 #include <CoreMIDI/CoreMIDI.h>
 #pragma clang diagnostic pop
+#endif
 
 #pragma clang diagnostic ignored "-Wwrite-strings"
 
