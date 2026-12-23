@@ -136,7 +136,7 @@ bool handle_note_entry_key(int key, int mods, int action) {
     }
 
     // The octave shift belongs with the notes: it decides WHICH octave those keys play. Same Z/X
-    // keys as G2-Edit's virtual keyboard.
+    // keys as G2Alike's virtual keyboard.
     if ((key == GLFW_KEY_Z) || (key == GLFW_KEY_X)) {
         if (action == GLFW_PRESS) {
             shift_octave((key == GLFW_KEY_Z) ? -12 : 12);

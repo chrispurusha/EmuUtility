@@ -252,11 +252,11 @@ exists once the message is queued, we signal it.
 ## 21. `drain_midi_commands()`
 
 ── Command drain (MIDI thread) ──────────────────────────────────────────────
-Poll-drained, NOT blocked on (eRcvPoll, not eRcvWait as G2-Edit's USB thread uses): this thread
+Poll-drained, NOT blocked on (eRcvPoll, not eRcvWait as G2Alike's USB thread uses): this thread
 has to keep driving its CFRunLoop so midi_notify_cb fires, and it has its own time-based polling
 cadence (the LCD delta throttle and the idle tick below). Blocking in msg_receive would stall
 both. Drains everything queued each tick — unlike the render loop's one-per-frame drain in
-G2-Edit, nothing here is modal, so there is no reason to spread the work across ticks.
+G2Alike, nothing here is modal, so there is no reason to spread the work across ticks.
 
 eMsgCmdScanDevices is COALESCED: however many arrived this tick, the scan runs at most once,
 after the rest of the batch. A rescan is a request for a state ("be freshly scanned"), not a

@@ -5,7 +5,7 @@ The longer comments from `noteEntry.h`, moved here 2026-09-12 so the code reads 
 ## 1. `handle_note_entry_key()`
 
 The computer keyboard as a music keyboard: the home row plays the white notes and the row above
-holds the blacks, the layout every tracker and DAW uses. Ported from G2-Edit's
+holds the blacks, the layout every tracker and DAW uses. Ported from G2Alike's
 handle_note_entry_key() (src/virtualKeyboard.c there), with the same key map and the same Z/X
 octave shift, so muscle memory carries between the two applications.
 

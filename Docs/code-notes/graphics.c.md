@@ -38,7 +38,7 @@ it ever opens one. See synthlibPopups.h.
 ── Backdoor command channel (testing only) ───────────────────────────────────
 A tiny file-driven command channel so a scripted test can drive this app and read back what it
 drew — press a front-panel button, nudge the dial, capture the window, or dump the raw LCD
-bitmap — without a real mouse click. Ported from G2-Edit's and SynthEdit's proven mechanism.
+bitmap — without a real mouse click. Ported from G2Alike's and SynthEdit's proven mechanism.
 
 GATED behind the EMU_UTILITY_BACKDOOR environment variable: unset (the owner's normal
 double-click launch) => completely inert, and the idle loop keeps its normal cadence. Set (a test
@@ -57,7 +57,7 @@ command file's disappearance to know it is done.
   MENU <bar>[/<item>[/<sub>]] — run a menu item by label (matched anywhere in it,
                       case-insensitively, levels separated by '/'). OMIT the last level and that
                       menu is LISTED instead of clicked, which is how a test finds what is there.
-                      Ported from G2-Edit 2026-08-29 so the renderer toggle could be exercised.
+                      Ported from G2Alike 2026-08-29 so the renderer toggle could be exercised.
   SCREENSHOT <path>  — synchronous render_frame() then glReadPixels + PNG of the whole window
   SCREENGRAB <path>  — capture what is CURRENTLY PAINTED, with no render first. SCREENSHOT renders
                        before capturing, which repairs a stale window and so cannot be used to
@@ -110,7 +110,7 @@ MENU <bar>[/<item>[/<subitem>]] — runs a menu item by label without going near
 are matched case-insensitively anywhere in the label and separated by '/', so
 'MENU Exp/Use Metal' reaches an item by a fragment of its text. OMIT THE LAST LEVEL and the
 deepest menu reached is LISTED rather than clicked, which is how a test discovers what is there.
-Ported from G2-Edit's backdoor, which has had this since the menu bar moved in-window; driving
+Ported from G2Alike's backdoor, which has had this since the menu bar moved in-window; driving
 menus by screen coordinate meant re-deriving them every time a window moved.
 
 ## 6. in `backdoor_dump_state()`
@@ -125,7 +125,7 @@ a whole run of measurements on 2026-08-20; reporting the pid makes the cross-tal
 
 Polled every tick (not just on cursor move) so a hover-dwell timer elapses even while
 the mouse sits still, and so switching from one open top-level menu-bar label to
-another happens on hover, not just a second click — matches G2-Edit/graphics.cpp and
+another happens on hover, not just a second click — matches G2Alike/graphics.cpp and
 SynthEdit/graphics.cpp. Needs glfwWaitEventsTimeout() below rather than
 glfwWaitEvents()'s indefinite block for the same reason.
 Every registered popup's hover/dwell update in one call, so the host cannot forget one.

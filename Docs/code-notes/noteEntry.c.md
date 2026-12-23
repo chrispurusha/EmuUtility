@@ -6,7 +6,7 @@ The longer comments from `noteEntry.c`, moved here 2026-09-12 so the code reads 
 
 The key map, in semitone order from the leftmost key. The home row is the white notes and the row
 above holds the blacks — a = C, w = C#, s = D, e = D#, d = E, f = F and so on, with k, o, l and p
-carrying on into the octave above where the home row runs out. Identical to G2-Edit's
+carrying on into the octave above where the home row runs out. Identical to G2Alike's
 note_offset_for_key() (src/virtualKeyboard.c), deliberately: the same fingers should play the
 same notes in both applications.
 

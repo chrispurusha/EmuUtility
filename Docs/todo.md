@@ -6,7 +6,7 @@ Built-but-unchecked work goes in to-test.md.
 
 CT
 
-- The to test items below, need to go into a to-test.md, similar to G2-Edit.
+- The to test items below, need to go into a to-test.md, similar to G2Alike.
 
 
 Bugs

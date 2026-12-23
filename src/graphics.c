@@ -35,7 +35,7 @@ extern "C" {
 
 // stb_image_write is already bundled as a GLFW build dependency — reused here (rather than a second
 // PNG library) purely for the backdoor's SCREENSHOT and LCDDUMP commands. Same arrangement as
-// G2-Edit/src/graphics.c.
+// G2Alike/src/graphics.c.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Weverything"
 #define STB_IMAGE_WRITE_IMPLEMENTATION

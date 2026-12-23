@@ -41,14 +41,14 @@ gates BOTH of its corrective refreshes on the drag being over (the settle, and t
 so a stuck flag disables both and the display stays wrong indefinitely, while a delta is requested
 every 120 ms for a drag that ended long ago.
 
-Called every frame from the render loop; a no-op unless the flag really is stuck. G2-Edit does the
+Called every frame from the render loop; a no-op unless the flag really is stuck. G2Alike does the
 same with recover_lost_cursor() — this app had no equivalent.
 
 ## 6. in `handle_mouse_button()`
 
 A release that ends an active dial drag takes priority over other click
 routing below (context menu, buttons) — the drag consumes the release
-regardless of what's now under the cursor. Matches G2-Edit/mouseHandle.c.
+regardless of what's now under the cursor. Matches G2Alike/mouseHandle.c.
 
 No explicit glfwSetCursorPos() here (there used to be one, restoring
 gDialStartX/Y) — GLFW's cocoa backend already restores the cursor to
@@ -68,7 +68,7 @@ switch's "will be used the next time" alert sat there with a dead OK button. Its
 Return are dealt with the same way in handle_key().
 
 Gated on synthlib_popups_modal_active() rather than dispatching unconditionally, which is
-what G2-Edit and SynthEdit do: those two have handed their menu bar and context menu to the
+what G2Alike and SynthEdit do: those two have handed their menu bar and context menu to the
 coordinator as well, and this app has not. Gating means nothing about the existing path
 changes while no modal popup is up, which is almost always.
 

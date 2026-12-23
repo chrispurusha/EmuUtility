@@ -156,7 +156,7 @@ void handle_mouse_button(tCoord coord, tMouseButton button, int mods) {
         }
     }
 
-    // Checked ahead of everything else on mouse-down — mirrors G2-Edit/mouseHandle.c's ordering,
+    // Checked ahead of everything else on mouse-down — mirrors G2Alike/mouseHandle.c's ordering,
     // since the bar itself needs first refusal on a click before it's treated as a dial/button hit
     // or as closing whatever context menu (bar dropdown or otherwise) is currently open.
     if (pressed && handle_menu_bar_click(gAppMenuBar, app_menu_bar_rect(), coord)) {
