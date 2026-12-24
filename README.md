@@ -2,6 +2,9 @@
 
 A macOS GUI utility for Emu samplers. Work in progress.
 
+**The easiest way to install it is with [ChrisPurushaInstaller](https://github.com/chrispurusha/ChrisPurushaInstaller)**, for macOS. That also keeps it up to date, and can remove it.
+The downloads are on the [releases page](https://github.com/chrispurusha/EmuUtility/releases).
+
 If anyone is interested in helping, especially with the GUI side of things, please drop me a line.
 
 Since I'm now incurring costs (I recently started using LLMs) which would be good to at least cover, I now have a Buy Me a Coffee page:
