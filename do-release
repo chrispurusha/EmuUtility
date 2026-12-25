@@ -6,6 +6,7 @@
 #   ./do-release 0.9.0-rc1                      a version as given; none reuses the newest tag
 #   ./do-release beta ~/tmp                     into a different directory (default: the Desktop)
 #
+# Then ./do-release-linux at the same version; EMUUTILITY_RELEASE_SKIP_LINUX=1 leaves it out.
 # Never creates or pushes the tag. Ad-hoc signed, so the Read Me says how to clear the quarantine. The version, the
 # build, the checks and the packing are ../SynthLib/tools/release.zsh.
 
@@ -70,4 +71,4 @@ REQUIREMENTS
 macOS 11.5 or later, Apple Silicon or Intel.
 EOF
 release_pack
-release_tag_hint
+release_others EMUUTILITY linux

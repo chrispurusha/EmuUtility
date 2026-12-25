@@ -1,0 +1,54 @@
+EmuUtility for Linux (experimental)
+===================================
+
+WHAT IS IN HERE
+
+  x86_64/         the application for an ordinary PC (Intel or AMD)
+  aarch64/        the application for 64-bit ARM Linux
+  LICENSE         the GNU General Public License, version 3
+
+ChrisPurushaInstaller installs it for you, and updates it later:
+https://github.com/chrispurusha/ChrisPurushaInstaller/releases
+
+By hand there is nothing to install. "uname -m" says which folder your machine
+wants:
+
+  tar -xzf EmuUtility-*-linux.tar.gz
+  cd EmuUtility-*-linux
+  ./x86_64/EmuUtility        (or ./aarch64/EmuUtility)
+
+WHAT IT TALKS TO
+
+EmuUtility drives an E-mu EOS sampler (E5000 and family) over MIDI: it mirrors
+the sampler's LCD, sends front-panel button presses and data-wheel moves, and
+can transfer samples over MIDI Sample Dump Standard.
+
+It needs the sampler connected by MIDI in BOTH directions - it sends on one port
+and listens on another, and works out which by asking. A sampler that is switched
+off, or connected in one direction only, shows as not found. "aconnect -l" lists
+the MIDI ports Linux has.
+
+WHAT IT NEEDS
+
+A desktop with X11 or XWayland (any current Ubuntu, Debian or Fedora desktop),
+OpenGL, ALSA, and glibc 2.31 or later: Ubuntu 20.04, Debian 11, Fedora 32 and
+anything newer. Most desktops have all of it already. If something is missing,
+on Ubuntu or Debian:
+
+  sudo apt install libgl1 libx11-6 libasound2 fonts-liberation
+
+(libasound2t64 in place of libasound2 on Ubuntu 24.04 and later.) The text is drawn in Arial if it is installed, otherwise in Liberation Sans or
+DejaVu Sans.
+
+HOW FAR IT HAS BEEN TRIED
+
+The ARM build has been run in a virtual machine against a simulated sampler. The
+Intel and AMD build is made from the same source but has not been run yet. It has
+not been tried with a real sampler on Linux.
+
+LICENCES
+
+EmuUtility is free software under the GNU General Public License version 3:
+https://github.com/chrispurusha/EmuUtility . It uses GLFW (zlib) and FreeType
+(FTL). Portions of this software are copyright (C) The FreeType Project
+(www.freetype.org). All rights reserved.

@@ -1,0 +1,23 @@
+#!/bin/zsh
+#
+# do-release-linux - builds the application for a Linux release, on this Mac, and packs it for GitHub.
+#
+#   ./do-release-linux beta|patch|minor|major|final   as ./do-release, from the newest tag
+#   ./do-release-linux 0.9.0-rc1                      a version as given; none reuses the newest tag
+#   ./do-release-linux beta ~/tmp                     into a different directory (default: the Desktop)
+#
+# Writes ONE .tar.gz, EmuUtility-<version>-linux.tar.gz: the application in a folder per
+# architecture, "Read Me First.txt" and the licences.
+# ./do-release runs this after the .dmg. Never creates or pushes the tag. Needs zig and the Linux sysroot
+# (../SynthLib/Docs/build.md, "Linux"); the version, checks and packing are ../SynthLib/tools/release.zsh.
+
+set -e
+cd ${0:a:h}
+source ../SynthLib/tools/release.zsh
+
+release_begin EmuUtility "$@"
+release_linux_app . EmuUtility
+cp LICENSE "$RELEASE_DIR/"
+release_read_me "platform/linux/Read Me First.txt"
+release_pack
+release_tag_hint
